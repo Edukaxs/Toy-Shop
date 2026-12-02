@@ -1,4 +1,3 @@
-
 package conexao;
 
 import códigos.Interfaces.*;
@@ -79,5 +78,9 @@ public class Conexao {
                 "Erro no comando SQL: " + erro.getMessage()
             );
         }
+    }
+    
+    public Connection getConexao() {
+        return conexao;
     }
 }

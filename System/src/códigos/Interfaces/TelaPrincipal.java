@@ -1,12 +1,21 @@
 package códigos.Interfaces;
 import java.awt.CardLayout;
 import conexao.Conexao;
+import códigos.Categoria;
 import java.awt.Color;
 import javax.swing.table.DefaultTableModel;
 import java.sql.*;
 import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.border.EmptyBorder;
+
+// Import de cada classe
+import códigos.Cliente;
+import códigos.Fornecedor;
+import códigos.Funcionario;
+import códigos.Item_Venda;
+import códigos.Produto;
+import códigos.Venda;
 
 public class TelaPrincipal extends javax.swing.JFrame {
     
@@ -663,6 +672,11 @@ public class TelaPrincipal extends javax.swing.JFrame {
         tabCl.setRowSelectionAllowed(false);
         tabCl.setSelectionBackground(new java.awt.Color(166, 190, 200));
         tabCl.setShowGrid(true);
+        tabCl.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                tabClMouseClicked(evt);
+            }
+        });
         spCl.setViewportView(tabCl);
 
         javax.swing.GroupLayout TelaClientesLayout = new javax.swing.GroupLayout(TelaClientes);
@@ -955,6 +969,11 @@ public class TelaPrincipal extends javax.swing.JFrame {
         tabFun.setRowSelectionAllowed(false);
         tabFun.setSelectionBackground(new java.awt.Color(166, 190, 200));
         tabFun.setShowGrid(true);
+        tabFun.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                tabFunMouseClicked(evt);
+            }
+        });
         spFun.setViewportView(tabFun);
         if (tabFun.getColumnModel().getColumnCount() > 0) {
             tabFun.getColumnModel().getColumn(5).setResizable(false);
@@ -981,7 +1000,7 @@ public class TelaPrincipal extends javax.swing.JFrame {
                             .addComponent(btnFunSalvar, javax.swing.GroupLayout.PREFERRED_SIZE, 175, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addComponent(btnFunEditar, javax.swing.GroupLayout.PREFERRED_SIZE, 175, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addComponent(btnFunPesquisa, javax.swing.GroupLayout.PREFERRED_SIZE, 175, javax.swing.GroupLayout.PREFERRED_SIZE))))
-                .addContainerGap(83, Short.MAX_VALUE))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         TelaFuncionariosLayout.setVerticalGroup(
             TelaFuncionariosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -1236,6 +1255,11 @@ public class TelaPrincipal extends javax.swing.JFrame {
         tabFor.setRowSelectionAllowed(false);
         tabFor.setSelectionBackground(new java.awt.Color(166, 190, 200));
         tabFor.setShowGrid(true);
+        tabFor.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                tabForMouseClicked(evt);
+            }
+        });
         spFor.setViewportView(tabFor);
 
         javax.swing.GroupLayout TelaFornecedoresLayout = new javax.swing.GroupLayout(TelaFornecedores);
@@ -1489,6 +1513,11 @@ public class TelaPrincipal extends javax.swing.JFrame {
         tabCat.setRowSelectionAllowed(false);
         tabCat.setSelectionBackground(new java.awt.Color(166, 190, 200));
         tabCat.setShowGrid(true);
+        tabCat.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                tabCatMouseClicked(evt);
+            }
+        });
         spCat.setViewportView(tabCat);
 
         javax.swing.GroupLayout TelaCategoriasLayout = new javax.swing.GroupLayout(TelaCategorias);
@@ -1780,6 +1809,11 @@ public class TelaPrincipal extends javax.swing.JFrame {
         tabPro.setRowSelectionAllowed(false);
         tabPro.setSelectionBackground(new java.awt.Color(166, 190, 200));
         tabPro.setShowGrid(true);
+        tabPro.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                tabProMouseClicked(evt);
+            }
+        });
         spPro.setViewportView(tabPro);
 
         javax.swing.GroupLayout TelaProdutosLayout = new javax.swing.GroupLayout(TelaProdutos);
@@ -2321,16 +2355,66 @@ public class TelaPrincipal extends javax.swing.JFrame {
         setTitle("Loja de Brinquedos - Início");
     }//GEN-LAST:event_btnMenuInicioActionPerformed
 
+    // Botao Salvar do Cliente
     private void btnClSalvarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnClSalvarActionPerformed
-        // TODO add your handling code here:
+        Cliente cliente = new Cliente();
+
+        cliente.setNome(txfClNome.getText());
+        cliente.setCpf(txfClCPF.getText());
+        cliente.setTelefone(txfClTelefone.getText());
+        cliente.setEmail(txfClEmail.getText());
+        cliente.setEndereco(txfClEndereco.getText());
+
+        if (cliente.inserir(con_cliente.getConexao())) {
+            TelaAviso.exibir("aprovado", "Cliente cadastrado", "O cliente foi salvo com sucesso.");
+            btnClCancelarActionPerformed(null);   // limpa os campos
+            preencherTodasTabelas();              // recarrega as tabelas
+        }
     }//GEN-LAST:event_btnClSalvarActionPerformed
 
+    // Botao Editar do Cliente
     private void btnClEditarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnClEditarActionPerformed
-        // TODO add your handling code here:
+        if (txfClID.getText().trim().isEmpty()) {
+            TelaAviso.exibir("erro", "Nenhum item selecionado", "Clique em um cliente na tabela antes de continuar.");
+            return;
+        }
+
+        Cliente cliente = new Cliente();
+
+        cliente.setIdCliente(Integer.parseInt(txfClID.getText().trim()));
+        cliente.setNome(txfClNome.getText());
+        cliente.setCpf(txfClCPF.getText());
+        cliente.setTelefone(txfClTelefone.getText());
+        cliente.setEmail(txfClEmail.getText());
+        cliente.setEndereco(txfClEndereco.getText());
+
+        if (cliente.atualizar(con_cliente.getConexao())) {
+            TelaAviso.exibir("aprovado", "Cliente atualizado", "As alterações foram salvas.");
+            btnClCancelarActionPerformed(null);   // limpa os campos
+            preencherTodasTabelas();              // recarrega as tabelas
+        }
     }//GEN-LAST:event_btnClEditarActionPerformed
 
+    // Botao Excluir do Cliente
     private void btnClExcluirActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnClExcluirActionPerformed
-        // TODO add your handling code here:
+        if (txfClID.getText().trim().isEmpty()) {
+            TelaAviso.exibir("erro", "Nenhum item selecionado", "Clique em um cliente na tabela antes de continuar.");
+            return;
+        }
+
+        int resposta = JOptionPane.showConfirmDialog(this,
+                "Deseja realmente excluir \"" + txfClNome.getText() + "\"?",
+                "Confirmar exclusão", JOptionPane.YES_NO_OPTION);
+        if (resposta != JOptionPane.YES_OPTION) return;
+
+        Cliente cliente = new Cliente();
+        cliente.setIdCliente(Integer.parseInt(txfClID.getText().trim()));
+
+        if (cliente.excluir(con_cliente.getConexao())) {
+            TelaAviso.exibir("aprovado", "Cliente excluído", "O cliente foi removido.");
+            btnClCancelarActionPerformed(null);
+            preencherTodasTabelas();
+        }
     }//GEN-LAST:event_btnClExcluirActionPerformed
 
     private void btnClCancelarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnClCancelarActionPerformed
@@ -2372,16 +2456,66 @@ public class TelaPrincipal extends javax.swing.JFrame {
         setTitle("Loja de Brinquedos - Categorias");
     }//GEN-LAST:event_btnCategoriasPrincipalActionPerformed
 
+    // Botao Salvar do Funcionario
     private void btnFunSalvarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnFunSalvarActionPerformed
-        // TODO add your handling code here:
+        Funcionario funcionario = new Funcionario();
+
+        funcionario.setNome(txfFunNome.getText());
+        funcionario.setCargo(txfFunCargo.getText());
+        funcionario.setLogin(txfFunLogin.getText());
+        funcionario.setSenha(txfFunSenha.getText());
+        funcionario.setNivel(Integer.parseInt(txfFunNivel.getText()));
+
+        if (funcionario.inserir(con_cliente.getConexao())) {
+            TelaAviso.exibir("aprovado", "Funcionario cadastrado", "O funcionario foi salvo com sucesso.");
+            btnClCancelarActionPerformed(null);   // limpa os campos
+            preencherTodasTabelas();              // recarrega as tabelas
+        }
     }//GEN-LAST:event_btnFunSalvarActionPerformed
 
+    // Botao Editar de Funcionario
     private void btnFunEditarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnFunEditarActionPerformed
-        // TODO add your handling code here:
+        if (txfFunID.getText().trim().isEmpty()) {
+            TelaAviso.exibir("erro", "Nenhum item selecionado", "Clique em um funcionario na tabela antes de continuar.");
+            return;
+        }
+
+        Funcionario funcionario = new Funcionario();
+
+        funcionario.setIdFuncionario(Integer.parseInt(txfFunID.getText().trim()));
+        funcionario.setNome(txfFunNome.getText());
+        funcionario.setCargo(txfFunCargo.getText());
+        funcionario.setLogin(txfFunLogin.getText());
+        funcionario.setSenha(txfFunSenha.getText());
+        funcionario.setNivel(Integer.parseInt(txfFunNivel.getText()));
+
+        if (funcionario.atualizar(con_cliente.getConexao())) {
+            TelaAviso.exibir("aprovado", "Fornecedor atualizado", "As alterações foram salvas.");
+            btnClCancelarActionPerformed(null);   // limpa os campos
+            preencherTodasTabelas();              // recarrega as tabelas
+        }
     }//GEN-LAST:event_btnFunEditarActionPerformed
 
+    // Botao Excluir de Funcionario
     private void btnFunExcluirActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnFunExcluirActionPerformed
-        // TODO add your handling code here:
+        if (txfFunID.getText().trim().isEmpty()) {
+            TelaAviso.exibir("erro", "Nenhum item selecionado", "Clique em um funcionario na tabela antes de continuar.");
+            return;
+        }
+
+        int resposta = JOptionPane.showConfirmDialog(this,
+                "Deseja realmente excluir \"" + txfFunNome.getText() + "\"?",
+                "Confirmar exclusão", JOptionPane.YES_NO_OPTION);
+        if (resposta != JOptionPane.YES_OPTION) return;
+
+        Funcionario funcionario = new Funcionario();
+        funcionario.setIdFuncionario(Integer.parseInt(txfFunID.getText().trim()));
+
+        if (funcionario.excluir(con_cliente.getConexao())) {
+            TelaAviso.exibir("aprovado", "Funcionario excluído", "O Funcionario foi removido.");
+            btnClCancelarActionPerformed(null);
+            preencherTodasTabelas();
+        }
     }//GEN-LAST:event_btnFunExcluirActionPerformed
 
     private void btnFunCancelarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnFunCancelarActionPerformed
@@ -2421,16 +2555,64 @@ public class TelaPrincipal extends javax.swing.JFrame {
         setTitle("Loja de Brinquedos - Funcionários");
     }//GEN-LAST:event_btnFuncionariosPrincipalActionPerformed
 
+    // Botao Salvar de Fornecedor
     private void btnForSalvarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnForSalvarActionPerformed
-        // TODO add your handling code here:
+        Fornecedor fornecedor = new Fornecedor();
+
+        fornecedor.setNome(txfForNome.getText());
+        fornecedor.setCnpj(txfForCNPJ.getText());
+        fornecedor.setTelefone(txfForTelefone.getText());
+        fornecedor.setEmail(txfForEmail.getText());
+        
+        if (fornecedor.inserir(con_cliente.getConexao())) {
+            TelaAviso.exibir("aprovado", "Cliente cadastrado", "O cliente foi salvo com sucesso.");
+            btnClCancelarActionPerformed(null);   // limpa os campos
+            preencherTodasTabelas();              // recarrega as tabelas
+        }
     }//GEN-LAST:event_btnForSalvarActionPerformed
 
+    // Botao Editar de Fornecedor
     private void btnForEditarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnForEditarActionPerformed
-        // TODO add your handling code here:
+        if (txfForID.getText().trim().isEmpty()) {
+            TelaAviso.exibir("erro", "Nenhum item selecionado", "Clique em um fornecedor na tabela antes de continuar.");
+            return;
+        }
+
+        Fornecedor fornecedor = new Fornecedor();
+
+        fornecedor.setIdFornecedor(Integer.parseInt(txfForID.getText().trim()));
+        fornecedor.setNome(txfForNome.getText());
+        fornecedor.setCnpj(txfForCNPJ.getText());
+        fornecedor.setTelefone(txfForTelefone.getText());
+        fornecedor.setEmail(txfForEmail.getText());
+
+        if (fornecedor.atualizar(con_cliente.getConexao())) {
+            TelaAviso.exibir("aprovado", "Fornecedor atualizado", "As alterações foram salvas.");
+            btnClCancelarActionPerformed(null);   // limpa os campos
+            preencherTodasTabelas();              // recarrega as tabelas
+        }
     }//GEN-LAST:event_btnForEditarActionPerformed
 
+    // Botao Excluir de Fornecedor
     private void btnForExcluirActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnForExcluirActionPerformed
-        // TODO add your handling code here:
+        if (txfForID.getText().trim().isEmpty()) {
+            TelaAviso.exibir("erro", "Nenhum item selecionado", "Clique em um fornecedor na tabela antes de continuar.");
+            return;
+        }
+
+        int resposta = JOptionPane.showConfirmDialog(this,
+                "Deseja realmente excluir \"" + txfForNome.getText() + "\"?",
+                "Confirmar exclusão", JOptionPane.YES_NO_OPTION);
+        if (resposta != JOptionPane.YES_OPTION) return;
+
+        Fornecedor fornecedor = new Fornecedor();
+        fornecedor.setIdFornecedor(Integer.parseInt(txfForID.getText().trim()));
+
+        if (fornecedor.excluir(con_cliente.getConexao())) {
+            TelaAviso.exibir("aprovado", "Fornecedor excluído", "O fornecedor foi removido.");
+            btnClCancelarActionPerformed(null);
+            preencherTodasTabelas();
+        }
     }//GEN-LAST:event_btnForExcluirActionPerformed
 
     private void btnForCancelarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnForCancelarActionPerformed
@@ -2476,21 +2658,62 @@ public class TelaPrincipal extends javax.swing.JFrame {
     }//GEN-LAST:event_btnMenuFornActionPerformed
 
     private void btnCatSalvarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCatSalvarActionPerformed
-        // TODO add your handling code here:
+        Categoria categoria = new Categoria();
+
+        categoria.setNome(txfCatNome.getText());
+        categoria.setDescricao(taCat.getText());
+
+        if (categoria.inserir(con_cliente.getConexao())) {
+            TelaAviso.exibir("aprovado", "Cliente cadastrado", "O cliente foi salvo com sucesso.");
+            btnClCancelarActionPerformed(null);   // limpa os campos
+            preencherTodasTabelas();              // recarrega as tabelas
+        }
     }//GEN-LAST:event_btnCatSalvarActionPerformed
 
     private void btnCatEditarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCatEditarActionPerformed
-        // TODO add your handling code here:
+        if (txfCatID.getText().trim().isEmpty()) {
+            TelaAviso.exibir("erro", "Nenhum item selecionado", "Clique em uma categoria na tabela antes de continuar.");
+            return;
+        }
+
+        Categoria categoria = new Categoria();
+
+        categoria.setIdCategoria(Integer.parseInt(txfClID.getText().trim()));
+        categoria.setNome(txfClNome.getText());
+        categoria.setDescricao(taCat.getText());
+
+        if (categoria.atualizar(con_cliente.getConexao())) {
+            TelaAviso.exibir("aprovado", "Categoria atualizado", "As alterações foram salvas.");
+            btnClCancelarActionPerformed(null);   // limpa os campos
+            preencherTodasTabelas();              // recarrega as tabelas
+        }
     }//GEN-LAST:event_btnCatEditarActionPerformed
 
     private void btnCatExcluirActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCatExcluirActionPerformed
-        // TODO add your handling code here:
+        if (txfCatID.getText().trim().isEmpty()) {
+            TelaAviso.exibir("erro", "Nenhum item selecionado", "Clique em uma categoria na tabela antes de continuar.");
+            return;
+        }
+
+        int resposta = JOptionPane.showConfirmDialog(this,
+                "Deseja realmente excluir \"" + txfCatNome.getText() + "\"?",
+                "Confirmar exclusão", JOptionPane.YES_NO_OPTION);
+        if (resposta != JOptionPane.YES_OPTION) return;
+
+        Categoria categoria = new Categoria();
+        categoria.setIdCategoria(Integer.parseInt(txfClID.getText().trim()));
+
+        if (categoria.excluir(con_cliente.getConexao())) {
+            TelaAviso.exibir("aprovado", "Cliente excluído", "O cliente foi removido.");
+            btnClCancelarActionPerformed(null);
+            preencherTodasTabelas();
+        }
     }//GEN-LAST:event_btnCatExcluirActionPerformed
 
     private void btnCatCancelarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCatCancelarActionPerformed
         JTextField[] campos = {
             txfCatNome,
-            txfCatID
+            txfCatID,
         };
         
         txfCatPesquisa.setText("Pesquisar por nome...");
@@ -2684,7 +2907,60 @@ public class TelaPrincipal extends javax.swing.JFrame {
             txfCatPesquisa.setForeground(new Color(192,192,192));
         }
     }//GEN-LAST:event_txfCatPesquisaFocusLost
+    
+    // Selecionar da tabela Fornecedor 
+    private void tabForMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tabForMouseClicked
+        int linha_selecionada = tabFor.getSelectedRow();
+        if (linha_selecionada < 0) return;
+        txfForID.setText(tabFor.getValueAt(linha_selecionada, 0).toString());        
+        txfForNome.setText(tabFor.getValueAt(linha_selecionada, 1).toString());
+        txfForCNPJ.setText(tabFor.getValueAt(linha_selecionada, 2).toString());
+        txfForTelefone.setText(tabFor.getValueAt(linha_selecionada, 3).toString());
+        txfForEmail.setText(tabFor.getValueAt(linha_selecionada, 4).toString());
+    }//GEN-LAST:event_tabForMouseClicked
 
+    // Selecionar da tabela Cliente 
+    private void tabClMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tabClMouseClicked
+        int linha_selecionada = tabCl.getSelectedRow();
+        if (linha_selecionada < 0) return;
+        txfClID.setText(tabCl.getValueAt(linha_selecionada, 0).toString());        
+        txfClNome.setText(tabCl.getValueAt(linha_selecionada, 1).toString());
+        txfClCPF.setText(tabCl.getValueAt(linha_selecionada, 2).toString());
+        txfClTelefone.setText(tabCl.getValueAt(linha_selecionada, 3).toString());
+        txfClEmail.setText(tabCl.getValueAt(linha_selecionada, 4).toString());
+        txfClEndereco.setText(tabCl.getValueAt(linha_selecionada, 5).toString());
+    }//GEN-LAST:event_tabClMouseClicked
+
+    // Selecionar da tabela Categoria 
+    private void tabCatMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tabCatMouseClicked
+        int linha_selecionada = tabCat.getSelectedRow();
+        if (linha_selecionada < 0) return;
+        txfCatID.setText(tabCat.getValueAt(linha_selecionada, 0).toString());
+        txfCatNome.setText(tabCat.getValueAt(linha_selecionada, 1).toString());
+        taCat.setText(tabCat.getValueAt(linha_selecionada, 2).toString());
+    }//GEN-LAST:event_tabCatMouseClicked
+
+    // Selecionar da tabela Funcionario
+    private void tabFunMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tabFunMouseClicked
+        int linha_selecionada = tabFun.getSelectedRow();
+        if (linha_selecionada < 0) return;
+        txfFunID.setText(tabFun.getValueAt(linha_selecionada, 0).toString());        
+        txfFunNome.setText(tabFun.getValueAt(linha_selecionada, 1).toString());
+        txfFunCargo.setText(tabFun.getValueAt(linha_selecionada, 2).toString());
+        txfFunLogin.setText(tabFun.getValueAt(linha_selecionada, 3).toString());
+        txfFunSenha.setText(tabFun.getValueAt(linha_selecionada, 4).toString());
+        txfFunNivel.setText(tabFun.getValueAt(linha_selecionada, 5).toString());
+    }//GEN-LAST:event_tabFunMouseClicked
+
+    // Selecionar da tabela Funcionario
+    private void tabProMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tabProMouseClicked
+        int linha_selecionada = tabPro.getSelectedRow();
+        if (linha_selecionada < 0) return;
+        txfProID.setText(tabPro.getValueAt(linha_selecionada, 0).toString());        
+        txfProNome.setText(tabPro.getValueAt(linha_selecionada, 1).toString());
+        txfProPreco.setText(tabPro.getValueAt(linha_selecionada, 2).toString());
+    }//GEN-LAST:event_tabProMouseClicked
+ 
     private void preencherTabela(javax.swing.JTable tabela, String sql) {
         DefaultTableModel modelo = (DefaultTableModel) tabela.getModel();
         modelo.setNumRows(0);

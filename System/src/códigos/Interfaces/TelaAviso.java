@@ -41,6 +41,13 @@ public class TelaAviso extends javax.swing.JFrame {
         
         setDefaultCloseOperation(TelaAviso.DISPOSE_ON_CLOSE);
     }
+    
+    // Atalho para abrir o aviso (usado pelas classes que acessam o banco)
+    public static void exibir(String tipo, String titulo, String mensagem) {
+        TelaAviso aviso = new TelaAviso(tipo, titulo, mensagem);
+        aviso.setLocationRelativeTo(null);
+        aviso.setVisible(true);
+    }
 
     /**
      * This method is called from within the constructor to initialize the form.
