@@ -35,6 +35,20 @@ public class TelaPrincipal extends javax.swing.JFrame {
         preencherTodasTabelas();
         btnProExcluir.setVisible(false);   // produtos não podem ser excluídos (FK com item_venda)
         txfProID.setEditable(false);       // o ID vem do banco
+        
+                // tela de Vendas: N° e data são automáticos, o total acompanha produto e quantidade
+        txfVenNVen.setEditable(false);
+        txfVenNVen.setText("(automático)");
+        txfVenData.setEditable(false);
+        txfVenData.setText(java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+
+        cmbVenPro.addActionListener(e -> atualizarTotalVenda());
+        txfVenQtd.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            public void insertUpdate(javax.swing.event.DocumentEvent e) { atualizarTotalVenda(); }
+            public void removeUpdate(javax.swing.event.DocumentEvent e) { atualizarTotalVenda(); }
+            public void changedUpdate(javax.swing.event.DocumentEvent e) { atualizarTotalVenda(); }
+        });
+        
         for (javax.swing.JTable t : new javax.swing.JTable[]{tabCl, tabFun, tabFor, tabCat, tabPro, tabVen}) {
             centralizarTabela(t);
         }
@@ -2003,6 +2017,7 @@ public class TelaPrincipal extends javax.swing.JFrame {
         btnVenAdicionar.setBorderPainted(false);
         btnVenAdicionar.setFocusPainted(false);
         btnVenAdicionar.setIconTextGap(12);
+        btnVenAdicionar.addActionListener(this::btnVenAdicionarActionPerformed);
 
         txtVenCl.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         txtVenCl.setText("Cliente:");
@@ -2492,7 +2507,7 @@ public class TelaPrincipal extends javax.swing.JFrame {
         funcionario.setNivel(Integer.parseInt(txfFunNivel.getText()));
 
         if (funcionario.atualizar(con_cliente.getConexao())) {
-            TelaAviso.exibir("aprovado", "Fornecedor atualizado", "As alterações foram salvas.");
+            TelaAviso.exibir("aprovado", "Funcionario atualizado", "As alterações foram salvas.");
             btnClCancelarActionPerformed(null);   // limpa os campos
             preencherTodasTabelas();              // recarrega as tabelas
         }
@@ -2567,7 +2582,7 @@ public class TelaPrincipal extends javax.swing.JFrame {
         fornecedor.setEmail(txfForEmail.getText());
         
         if (fornecedor.inserir(con_cliente.getConexao())) {
-            TelaAviso.exibir("aprovado", "Cliente cadastrado", "O cliente foi salvo com sucesso.");
+            TelaAviso.exibir("aprovado", "Fornecedor cadastrado", "O Fornecedor foi salvo com sucesso.");
             btnClCancelarActionPerformed(null);   // limpa os campos
             preencherTodasTabelas();              // recarrega as tabelas
         }
@@ -2666,7 +2681,7 @@ public class TelaPrincipal extends javax.swing.JFrame {
         categoria.setDescricao(taCat.getText());
 
         if (categoria.inserir(con_cliente.getConexao())) {
-            TelaAviso.exibir("aprovado", "Cliente cadastrado", "O cliente foi salvo com sucesso.");
+            TelaAviso.exibir("aprovado", "Categoria cadastrada", "A categoria foi salvo com sucesso.");
             btnClCancelarActionPerformed(null);   // limpa os campos
             preencherTodasTabelas();              // recarrega as tabelas
         }
@@ -2873,9 +2888,35 @@ public class TelaPrincipal extends javax.swing.JFrame {
 
     private void btnVenFinalizarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnVenFinalizarActionPerformed
         // TODO add your handling code here:
-        TelaAviso aviso = new TelaAviso("aprovado", "receba", "receba");
-        aviso.setLocationRelativeTo(null);
-        aviso.setVisible(true);
+                if (cmbVenCl.getSelectedIndex() < 0 || cmbVenFunc.getSelectedIndex() < 0 || cmbVenPro.getSelectedIndex() < 0) {
+            TelaAviso.exibir("erro", "Cadastro incompleto", "Cadastre ao menos um cliente, um funcionário e um produto antes de registrar vendas.");
+            return;
+        }
+
+        java.math.BigDecimal total = calcularTotalVenda();
+        if (total == null) {
+            TelaAviso.exibir("erro", "Quantidade inválida", "Digite uma quantidade inteira maior que zero.");
+            return;
+        }
+
+        int indiceProduto = cmbVenPro.getSelectedIndex();
+
+        Item_Venda item = new Item_Venda();
+        item.setIdProduto(idsProdutoVenda.get(indiceProduto));
+        item.setQuantidade(Integer.parseInt(txfVenQtd.getText().trim()));
+        item.setPrecoUnitario(precosProdutoVenda.get(indiceProduto));
+
+        Venda venda = new Venda();
+        venda.setDataVenda(java.time.LocalDateTime.now());
+        venda.setValorTotal(total);
+        venda.setIdCliente(idsCliente.get(cmbVenCl.getSelectedIndex()));
+        venda.setIdFuncionario(idsFuncionario.get(cmbVenFunc.getSelectedIndex()));
+
+        if (venda.inserir(con_cliente.getConexao(), item)) {
+            TelaAviso.exibir("aprovado", "Venda registrada", "Venda nº " + venda.getIdVenda() + " registrada com sucesso.");
+            btnVenCancelarActionPerformed(null);   // limpa os campos
+            preencherTodasTabelas();               // recarrega as tabelas
+        }
     }//GEN-LAST:event_btnVenFinalizarActionPerformed
 
     private void btnMenuSairActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMenuSairActionPerformed
@@ -3035,16 +3076,97 @@ public class TelaPrincipal extends javax.swing.JFrame {
             TelaAviso.exibir("erro", "Erro no banco de dados", "Não foi possível carregar o produto.");
         }
     }//GEN-LAST:event_tabProMouseClicked
+
+    private void btnVenAdicionarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnVenAdicionarActionPerformed
+        int quantidade;
+        try {
+            quantidade = Integer.parseInt(txfVenQtd.getText().trim());
+        } catch (NumberFormatException erro) {
+            quantidade = 0;
+        }
+        txfVenQtd.setText(String.valueOf(Math.max(quantidade, 0) + 1));
+    }
+
+    private void btnVenCancelarActionPerformed(java.awt.event.ActionEvent evt) {
+        txfVenQtd.setText("1");
+        txfVenNVen.setText("(automático)");
+        txfVenData.setText(java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+
+        if (cmbVenCl.getItemCount() > 0) cmbVenCl.setSelectedIndex(0);
+        if (cmbVenFunc.getItemCount() > 0) cmbVenFunc.setSelectedIndex(0);
+        if (cmbVenPro.getItemCount() > 0) cmbVenPro.setSelectedIndex(0);
+    }//GEN-LAST:event_btnVenAdicionarActionPerformed
     
         // Combos de Produto: o combo mostra o NOME, estas listas guardam o ID (mesma ordem)
     private final java.util.List<Integer> idsCategoria = new java.util.ArrayList<>();
     private final java.util.List<Integer> idsFornecedor = new java.util.ArrayList<>();
+    
+        // combos da tela de Vendas (o ID do selecionado é idsXxx.get(combo.getSelectedIndex()))
+    private final java.util.List<Integer> idsCliente = new java.util.ArrayList<>();
+    private final java.util.List<Integer> idsFuncionario = new java.util.ArrayList<>();
+    private final java.util.List<Integer> idsProdutoVenda = new java.util.ArrayList<>();
+    private final java.util.List<java.math.BigDecimal> precosProdutoVenda = new java.util.ArrayList<>();   // preço de cada produto do combo
 
     private void carregarCombos() {
         carregarCombo(cmbProCategoria, idsCategoria,
                 "SELECT idCategoria, Nome FROM dbo.categoria ORDER BY Nome");
         carregarCombo(cmbProFornecedor, idsFornecedor,
                 "SELECT idFornecedor, Nome FROM dbo.fornecedor ORDER BY Nome");
+
+        // Vendas: cliente, funcionário (vendedor) e produto
+        carregarCombo(cmbVenCl, idsCliente,
+                "SELECT idCliente, Nome FROM dbo.cliente ORDER BY Nome");
+        carregarCombo(cmbVenFunc, idsFuncionario,
+                "SELECT idFuncionario, Nome FROM dbo.funcionario ORDER BY Nome");
+        carregarComboProdutoVenda();
+
+        atualizarTotalVenda();   // total mostrado na tela
+    }
+
+    // combo de produtos da Venda: além do ID, guarda o PREÇO (para calcular o total)
+    private void carregarComboProdutoVenda() {
+        idsProdutoVenda.clear();
+        precosProdutoVenda.clear();
+        DefaultComboBoxModel<String> modelo = new DefaultComboBoxModel<>();
+
+        String sql = "SELECT idProduto, Nome, Preco FROM dbo.produto ORDER BY Nome";
+        try (Statement st = con_cliente.getConexao().createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+            while (rs.next()) {
+                idsProdutoVenda.add(rs.getInt(1));
+                modelo.addElement(rs.getString(2));
+                precosProdutoVenda.add(rs.getBigDecimal(3));
+            }
+        } catch (SQLException erro) {
+            System.err.println("Erro ao carregar produtos da venda: " + erro.getMessage());
+            TelaAviso.exibir("erro", "Erro no banco de dados", "Não foi possível carregar a lista de produtos.");
+        }
+        cmbVenPro.setModel(modelo);
+    }
+
+    // preço do produto escolhido x quantidade digitada (null se algo estiver inválido)
+    private java.math.BigDecimal calcularTotalVenda() {
+        int indice = cmbVenPro.getSelectedIndex();
+        if (indice < 0) return null;
+
+        try {
+            int quantidade = Integer.parseInt(txfVenQtd.getText().trim());
+            if (quantidade <= 0) return null;
+            return precosProdutoVenda.get(indice).multiply(java.math.BigDecimal.valueOf(quantidade));
+        } catch (NumberFormatException erro) {
+            return null;
+        }
+    }
+
+    // mostra o total na parte verde da tela
+    private void atualizarTotalVenda() {
+        java.math.BigDecimal total = calcularTotalVenda();
+
+        if (total == null) {
+            txtVenValor.setText("R$ 0,00");
+            return;
+        }
+        txtVenValor.setText(java.text.NumberFormat.getCurrencyInstance(java.util.Locale.forLanguageTag("pt-BR")).format(total));
     }
 
     private void carregarCombo(JComboBox<String> combo, java.util.List<Integer> ids, String sql) {

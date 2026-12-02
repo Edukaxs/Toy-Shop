@@ -158,4 +158,31 @@ public class Produto {
             return false;
         }
     }
+        // Desconta a quantidade vendida. Só desconta se houver estoque suficiente.
+    public boolean baixarEstoque(Connection conexao, int quantidade) {
+        String sql = "UPDATE produto SET quantidadeEstoque = quantidadeEstoque - ? "
+                + "WHERE idProduto = ? AND quantidadeEstoque >= ?";
+
+        try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
+
+            stmt.setInt(1, quantidade);
+            stmt.setInt(2, idProduto);
+            stmt.setInt(3, quantidade);
+
+            int linhas = stmt.executeUpdate();
+
+            if (linhas == 0) {   // nenhuma linha alterada = estoque insuficiente
+                TelaAviso.exibir("erro", "Estoque insuficiente", "Não há estoque suficiente deste produto para a quantidade informada.");
+                return false;
+            }
+
+            System.out.println("Estoque atualizado com sucesso!");
+            return true;
+
+        } catch (SQLException e) {
+            System.err.println("Erro ao atualizar estoque: " + e.getMessage());
+            TelaAviso.exibir("erro", "Erro no banco de dados", "Não foi possível atualizar o estoque.");
+            return false;
+        }
+    }
 }

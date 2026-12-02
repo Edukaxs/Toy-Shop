@@ -3809,6 +3809,9 @@
                     <Property name="focusPainted" type="boolean" value="false"/>
                     <Property name="iconTextGap" type="int" value="12"/>
                   </Properties>
+                  <Events>
+                    <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnVenAdicionarActionPerformed"/>
+                  </Events>
                 </Component>
                 <Component class="javax.swing.JLabel" name="txtVenCl">
                   <Properties>
