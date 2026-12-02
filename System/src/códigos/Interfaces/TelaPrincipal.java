@@ -33,6 +33,8 @@ public class TelaPrincipal extends javax.swing.JFrame {
         this.con_cliente = conexao;
         
         preencherTodasTabelas();
+        btnProExcluir.setVisible(false);   // produtos não podem ser excluídos (FK com item_venda)
+        txfProID.setEditable(false);       // o ID vem do banco
         for (javax.swing.JTable t : new javax.swing.JTable[]{tabCl, tabFun, tabFor, tabCat, tabPro, tabVen}) {
             centralizarTabela(t);
         }
@@ -2735,11 +2737,64 @@ public class TelaPrincipal extends javax.swing.JFrame {
     }//GEN-LAST:event_btnCatPesquisaActionPerformed
 
     private void btnProSalvarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnProSalvarActionPerformed
-        // TODO add your handling code here:
+                if (cmbProCategoria.getSelectedIndex() < 0 || cmbProFornecedor.getSelectedIndex() < 0) {
+            TelaAviso.exibir("erro", "Cadastro incompleto", "Cadastre ao menos uma categoria e um fornecedor antes de continuar.");
+            return;
+        }
+
+        Produto produto = new Produto();
+
+        try {
+            produto.setNome(txfProNome.getText());
+            produto.setPreco(new java.math.BigDecimal(txfProPreco.getText().trim().replace(",", ".")).setScale(2, java.math.RoundingMode.HALF_UP));
+            produto.setQuantidadeEstoque(Integer.parseInt(txfProEstoque.getText().trim()));
+        } catch (NumberFormatException erro) {
+            TelaAviso.exibir("erro", "Valor inválido", "Preço e estoque devem ser números. Exemplo de preço: 49,90");
+            return;
+        }
+
+        // o combo mostra o NOME; o banco guarda o ID (as listas têm a mesma ordem do combo)
+        produto.setIdFornecedor(idsFornecedor.get(cmbProFornecedor.getSelectedIndex()));
+        produto.setIdCategoria(idsCategoria.get(cmbProCategoria.getSelectedIndex()));
+
+        if (produto.inserir(con_cliente.getConexao())) {
+            TelaAviso.exibir("aprovado", "Produto cadastrado", "O produto foi salvo com sucesso.");
+            btnProCancelarActionPerformed(null);   // limpa os campos
+            preencherTodasTabelas();               // recarrega as tabelas
+        }
     }//GEN-LAST:event_btnProSalvarActionPerformed
 
     private void btnProEditarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnProEditarActionPerformed
-        // TODO add your handling code here:
+        if (txfProID.getText().trim().isEmpty()) {
+            TelaAviso.exibir("erro", "Nenhum item selecionado", "Clique em um produto na tabela antes de continuar.");
+            return;
+        }
+
+        if (cmbProCategoria.getSelectedIndex() < 0 || cmbProFornecedor.getSelectedIndex() < 0) {
+            TelaAviso.exibir("erro", "Cadastro incompleto", "Cadastre ao menos uma categoria e um fornecedor antes de continuar.");
+            return;
+        }
+
+        Produto produto = new Produto();
+
+        try {
+            produto.setNome(txfProNome.getText());
+            produto.setPreco(new java.math.BigDecimal(txfProPreco.getText().trim().replace(",", ".")).setScale(2, java.math.RoundingMode.HALF_UP));
+            produto.setQuantidadeEstoque(Integer.parseInt(txfProEstoque.getText().trim()));
+        } catch (NumberFormatException erro) {
+            TelaAviso.exibir("erro", "Valor inválido", "Preço e estoque devem ser números. Exemplo de preço: 49,90");
+            return;
+        }
+
+        produto.setIdFornecedor(idsFornecedor.get(cmbProFornecedor.getSelectedIndex()));
+        produto.setIdCategoria(idsCategoria.get(cmbProCategoria.getSelectedIndex()));
+        produto.setIdProduto(Integer.parseInt(txfProID.getText().trim()));
+
+        if (produto.atualizar(con_cliente.getConexao())) {
+            TelaAviso.exibir("aprovado", "Produto atualizado", "As alterações foram salvas.");
+            btnProCancelarActionPerformed(null);
+            preencherTodasTabelas();
+        }
     }//GEN-LAST:event_btnProEditarActionPerformed
 
     private void btnProExcluirActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnProExcluirActionPerformed
@@ -2758,8 +2813,8 @@ public class TelaPrincipal extends javax.swing.JFrame {
         txfProPesquisa.setText("Pesquisar por nome ou categoria...");
         txfProPesquisa.setForeground(new Color(192,192,192));
         
-        cmbProCategoria.setSelectedIndex(0);
-        cmbProFornecedor.setSelectedIndex(0);
+        if (cmbProCategoria.getItemCount() > 0) cmbProCategoria.setSelectedIndex(0);
+        if (cmbProFornecedor.getItemCount() > 0) cmbProFornecedor.setSelectedIndex(0);
         
         for (JTextField campo : campos) {
             campo.setText("");
@@ -2956,11 +3011,59 @@ public class TelaPrincipal extends javax.swing.JFrame {
     private void tabProMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tabProMouseClicked
         int linha_selecionada = tabPro.getSelectedRow();
         if (linha_selecionada < 0) return;
-        txfProID.setText(tabPro.getValueAt(linha_selecionada, 0).toString());        
+
+        String id = tabPro.getValueAt(linha_selecionada, 0).toString();
+        txfProID.setText(id);
         txfProNome.setText(tabPro.getValueAt(linha_selecionada, 1).toString());
         txfProPreco.setText(tabPro.getValueAt(linha_selecionada, 2).toString());
+        txfProEstoque.setText(tabPro.getValueAt(linha_selecionada, 3).toString());
+
+        // a tabela mostra os NOMES; para marcar os combos buscamos os IDs do produto
+        String sql = "SELECT idFornecedor, idCategoria FROM dbo.produto WHERE idProduto = ?";
+        try (PreparedStatement ps = con_cliente.getConexao().prepareStatement(sql)) {
+            ps.setInt(1, Integer.parseInt(id));
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    int f = idsFornecedor.indexOf(rs.getInt(1));
+                    int c = idsCategoria.indexOf(rs.getInt(2));
+                    if (f >= 0) cmbProFornecedor.setSelectedIndex(f);
+                    if (c >= 0) cmbProCategoria.setSelectedIndex(c);
+                }
+            }
+        } catch (SQLException erro) {
+            System.err.println("Erro ao carregar produto: " + erro.getMessage());
+            TelaAviso.exibir("erro", "Erro no banco de dados", "Não foi possível carregar o produto.");
+        }
     }//GEN-LAST:event_tabProMouseClicked
- 
+    
+        // Combos de Produto: o combo mostra o NOME, estas listas guardam o ID (mesma ordem)
+    private final java.util.List<Integer> idsCategoria = new java.util.ArrayList<>();
+    private final java.util.List<Integer> idsFornecedor = new java.util.ArrayList<>();
+
+    private void carregarCombos() {
+        carregarCombo(cmbProCategoria, idsCategoria,
+                "SELECT idCategoria, Nome FROM dbo.categoria ORDER BY Nome");
+        carregarCombo(cmbProFornecedor, idsFornecedor,
+                "SELECT idFornecedor, Nome FROM dbo.fornecedor ORDER BY Nome");
+    }
+
+    private void carregarCombo(JComboBox<String> combo, java.util.List<Integer> ids, String sql) {
+        ids.clear();
+        DefaultComboBoxModel<String> modelo = new DefaultComboBoxModel<>();
+
+        try (Statement st = con_cliente.getConexao().createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+            while (rs.next()) {
+                ids.add(rs.getInt(1));
+                modelo.addElement(rs.getString(2));
+            }
+        } catch (SQLException erro) {
+            System.err.println("Erro ao carregar combo: " + erro.getMessage());
+            TelaAviso.exibir("erro", "Erro no banco de dados", "Não foi possível carregar a lista de opções.");
+        }
+        combo.setModel(modelo);
+    }
+    
     private void preencherTabela(javax.swing.JTable tabela, String sql) {
         DefaultTableModel modelo = (DefaultTableModel) tabela.getModel();
         modelo.setNumRows(0);
@@ -2986,6 +3089,8 @@ public class TelaPrincipal extends javax.swing.JFrame {
     }
     
     public void preencherTodasTabelas() {
+        
+    carregarCombos();
 
     // Clientes: ID, Nome, CPF, Telefone, E-mail, Endereço
     preencherTabela(tabCl,
