@@ -27,11 +27,12 @@ public class TelaPrincipal extends javax.swing.JFrame {
     /**
      * Creates new form TelaPrincipal
      */
-    public TelaPrincipal(Conexao conexao) {
+    public TelaPrincipal(Conexao conexao, String login) {
         super("Loja de Brinquedos - Painel");
         initComponents();
         this.con_cliente = conexao;
-        
+        carregarUsuario(login);
+
         preencherTodasTabelas();
         btnProExcluir.setVisible(false);   // produtos não podem ser excluídos (FK com item_venda)
         txfProID.setEditable(false);       // o ID vem do banco
@@ -84,7 +85,7 @@ public class TelaPrincipal extends javax.swing.JFrame {
         painelConteudo = new javax.swing.JPanel();
         TelaInicial = new javax.swing.JPanel();
         pnlSuperiorIn = new javax.swing.JPanel();
-        jLabel3 = new javax.swing.JLabel();
+        nomeUsuario = new javax.swing.JLabel();
         jLabel4 = new javax.swing.JLabel();
         jLabel7 = new javax.swing.JLabel();
         txtBemVindo = new javax.swing.JLabel();
@@ -277,8 +278,8 @@ public class TelaPrincipal extends javax.swing.JFrame {
 
         pnlSuperiorIn.setBackground(new java.awt.Color(236, 236, 236));
 
-        jLabel3.setFont(new java.awt.Font("Segoe UI", 1, 21)); // NOI18N
-        jLabel3.setText("Olá, Usuário!");
+        nomeUsuario.setFont(new java.awt.Font("Segoe UI", 1, 21)); // NOI18N
+        nomeUsuario.setText("Olá, Usuário!");
 
         jLabel4.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
         jLabel4.setText("Funcionário - Administrador");
@@ -296,7 +297,7 @@ public class TelaPrincipal extends javax.swing.JFrame {
                 .addGap(18, 18, 18)
                 .addGroup(pnlSuperiorInLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(jLabel4)
-                    .addComponent(jLabel3))
+                    .addComponent(nomeUsuario))
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         pnlSuperiorInLayout.setVerticalGroup(
@@ -306,7 +307,7 @@ public class TelaPrincipal extends javax.swing.JFrame {
                 .addGroup(pnlSuperiorInLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(jLabel7)
                     .addGroup(pnlSuperiorInLayout.createSequentialGroup()
-                        .addComponent(jLabel3)
+                        .addComponent(nomeUsuario)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                         .addComponent(jLabel4)))
                 .addContainerGap(45, Short.MAX_VALUE))
@@ -536,6 +537,11 @@ public class TelaPrincipal extends javax.swing.JFrame {
             }
             public void focusLost(java.awt.event.FocusEvent evt) {
                 txfClPesquisaFocusLost(evt);
+            }
+        });
+        txfClPesquisa.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                txfClPesquisaKeyReleased(evt);
             }
         });
 
@@ -836,6 +842,11 @@ public class TelaPrincipal extends javax.swing.JFrame {
             }
         });
         txfFunPesquisa.addActionListener(this::txfFunPesquisaActionPerformed);
+        txfFunPesquisa.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                txfFunPesquisaKeyReleased(evt);
+            }
+        });
 
         javax.swing.GroupLayout pnlFunPesquisaLayout = new javax.swing.GroupLayout(pnlFunPesquisa);
         pnlFunPesquisa.setLayout(pnlFunPesquisaLayout);
@@ -1136,6 +1147,11 @@ public class TelaPrincipal extends javax.swing.JFrame {
             }
         });
         txfForPesquisa.addActionListener(this::txfForPesquisaActionPerformed);
+        txfForPesquisa.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                txfForPesquisaKeyReleased(evt);
+            }
+        });
 
         javax.swing.GroupLayout pnlForPesquisaLayout = new javax.swing.GroupLayout(pnlForPesquisa);
         pnlForPesquisa.setLayout(pnlForPesquisaLayout);
@@ -1418,6 +1434,11 @@ public class TelaPrincipal extends javax.swing.JFrame {
             }
         });
         txfCatPesquisa.addActionListener(this::txfCatPesquisaActionPerformed);
+        txfCatPesquisa.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                txfCatPesquisaKeyReleased(evt);
+            }
+        });
 
         javax.swing.GroupLayout pnlCatPesquisaLayout = new javax.swing.GroupLayout(pnlCatPesquisa);
         pnlCatPesquisa.setLayout(pnlCatPesquisaLayout);
@@ -1677,6 +1698,11 @@ public class TelaPrincipal extends javax.swing.JFrame {
             }
         });
         txfProPesquisa.addActionListener(this::txfProPesquisaActionPerformed);
+        txfProPesquisa.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                txfProPesquisaKeyReleased(evt);
+            }
+        });
 
         javax.swing.GroupLayout pnlProPesquisaLayout = new javax.swing.GroupLayout(pnlProPesquisa);
         pnlProPesquisa.setLayout(pnlProPesquisaLayout);
@@ -3096,6 +3122,81 @@ public class TelaPrincipal extends javax.swing.JFrame {
         if (cmbVenFunc.getItemCount() > 0) cmbVenFunc.setSelectedIndex(0);
         if (cmbVenPro.getItemCount() > 0) cmbVenPro.setSelectedIndex(0);
     }//GEN-LAST:event_btnVenAdicionarActionPerformed
+
+    private void txfCatPesquisaKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txfCatPesquisaKeyReleased
+        try { 
+            String pesquisa = "select * from dbo.categoria where nome like '" + txfCatPesquisa.getText() + "%'";
+            con_cliente.executaSQL(pesquisa);
+            
+            if(con_cliente.resultset.first()){
+                preencherTabela(tabCat, pesquisa);
+            } else {
+                JOptionPane.showMessageDialog(null, "\n Não existem dados com esse paramêtro.","Mensagem do Programa",JOptionPane.INFORMATION_MESSAGE);
+            }
+        } catch (SQLException errosql) {
+            JOptionPane.showMessageDialog(null, "\n Os dados digitados não foram localizados: "+errosql,"Mensagem do Programa",JOptionPane.INFORMATION_MESSAGE);
+        }
+    }//GEN-LAST:event_txfCatPesquisaKeyReleased
+
+    private void txfProPesquisaKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txfProPesquisaKeyReleased
+        try { 
+            String pesquisa = "select * from dbo.produto where nome like '" + txfProPesquisa.getText() + "%'";
+            con_cliente.executaSQL(pesquisa);
+            
+            if(con_cliente.resultset.first()){
+                preencherTabela(tabPro, pesquisa);
+            } else {
+                JOptionPane.showMessageDialog(null, "\n Não existem dados com esse paramêtro.","Mensagem do Programa",JOptionPane.INFORMATION_MESSAGE);
+            }
+        } catch (SQLException errosql) {
+            JOptionPane.showMessageDialog(null, "\n Os dados digitados não foram localizados: "+errosql,"Mensagem do Programa",JOptionPane.INFORMATION_MESSAGE);
+        }
+    }//GEN-LAST:event_txfProPesquisaKeyReleased
+
+    private void txfForPesquisaKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txfForPesquisaKeyReleased
+        try { 
+            String pesquisa = "select * from dbo.fornecedor where nome like '" + txfForPesquisa.getText() + "%'";
+            con_cliente.executaSQL(pesquisa);
+            
+            if(con_cliente.resultset.first()){
+                preencherTabela(tabFor, pesquisa);
+            } else {
+                JOptionPane.showMessageDialog(null, "\n Não existem dados com esse paramêtro.","Mensagem do Programa",JOptionPane.INFORMATION_MESSAGE);
+            }
+        } catch (SQLException errosql) {
+            JOptionPane.showMessageDialog(null, "\n Os dados digitados não foram localizados: "+errosql,"Mensagem do Programa",JOptionPane.INFORMATION_MESSAGE);
+        }
+    }//GEN-LAST:event_txfForPesquisaKeyReleased
+
+    private void txfFunPesquisaKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txfFunPesquisaKeyReleased
+        try { 
+            String pesquisa = "select * from dbo.funcionario where nome like '" + txfFunPesquisa.getText() + "%'";
+            con_cliente.executaSQL(pesquisa);
+            
+            if(con_cliente.resultset.first()){
+                preencherTabela(tabFun, pesquisa);
+            } else {
+                JOptionPane.showMessageDialog(null, "\n Não existem dados com esse paramêtro.","Mensagem do Programa",JOptionPane.INFORMATION_MESSAGE);
+            }
+        } catch (SQLException errosql) {
+            JOptionPane.showMessageDialog(null, "\n Os dados digitados não foram localizados: "+errosql,"Mensagem do Programa",JOptionPane.INFORMATION_MESSAGE);
+        }
+    }//GEN-LAST:event_txfFunPesquisaKeyReleased
+
+    private void txfClPesquisaKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txfClPesquisaKeyReleased
+        try { 
+            String pesquisa = "select * from dbo.cliente where nome like '" + txfClPesquisa.getText() + "%'";
+            con_cliente.executaSQL(pesquisa);
+            
+            if(con_cliente.resultset.first()){
+                preencherTabela(tabCl, pesquisa);
+            } else {
+                JOptionPane.showMessageDialog(null, "\n Não existem dados com esse paramêtro.","Mensagem do Programa",JOptionPane.INFORMATION_MESSAGE);
+            }
+        } catch (SQLException errosql) {
+            JOptionPane.showMessageDialog(null, "\n Os dados digitados não foram localizados: "+errosql,"Mensagem do Programa",JOptionPane.INFORMATION_MESSAGE);
+        }
+    }//GEN-LAST:event_txfClPesquisaKeyReleased
     
         // Combos de Produto: o combo mostra o NOME, estas listas guardam o ID (mesma ordem)
     private final java.util.List<Integer> idsCategoria = new java.util.ArrayList<>();
@@ -3262,6 +3363,22 @@ public class TelaPrincipal extends javax.swing.JFrame {
         }
     }
     
+        public void carregarUsuario(String login) {
+        String sql = "SELECT Nome FROM dbo.funcionario WHERE Login = ?";
+
+        try (java.sql.PreparedStatement ps = con_cliente.getConexao().prepareStatement(sql)) {
+            ps.setString(1, login);
+
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    nomeUsuario.setText("Olá, " + rs.getString("Nome") + "!");
+                }
+            }
+        } catch (java.sql.SQLException ex) {
+            ex.printStackTrace();
+        }
+    }
+    
     /**
      * @param args the command line arguments
      */
@@ -3340,9 +3457,9 @@ public class TelaPrincipal extends javax.swing.JFrame {
     private javax.swing.JLabel icnProCad;
     private javax.swing.JLabel icnProPesquisa;
     private javax.swing.JLabel icnVenCad;
-    private javax.swing.JLabel jLabel3;
     private javax.swing.JLabel jLabel4;
     private javax.swing.JLabel jLabel7;
+    private javax.swing.JLabel nomeUsuario;
     private javax.swing.JPanel painelConteudo;
     private javax.swing.JPanel pnlCatPesquisa;
     private javax.swing.JPanel pnlClPesquisa;

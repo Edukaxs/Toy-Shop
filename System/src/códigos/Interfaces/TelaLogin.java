@@ -1,6 +1,9 @@
 package códigos.Interfaces;
 
 import conexao.Conexao;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 
 public class TelaLogin extends javax.swing.JFrame {
     
@@ -62,7 +65,6 @@ public class TelaLogin extends javax.swing.JFrame {
         txtLoginEmail.setFont(new java.awt.Font("Microsoft JhengHei", 0, 18)); // NOI18N
         txtLoginEmail.setText("Email");
 
-        txfLoginEmail.setForeground(new java.awt.Color(192, 192, 192));
         txfLoginEmail.setToolTipText("");
         txfLoginEmail.setMargin(new java.awt.Insets(2, 12, 2, 6));
         txfLoginEmail.addActionListener(this::txfLoginEmailActionPerformed);
@@ -193,13 +195,48 @@ public class TelaLogin extends javax.swing.JFrame {
     }//GEN-LAST:event_txfLoginEmailActionPerformed
 
     private void btnLoginEntrarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLoginEntrarActionPerformed
-        // TODO add your handling code here:
-        TelaPrincipal principal = new TelaPrincipal(con_cliente);
-        principal.setLocationRelativeTo(null);
-        principal.setVisible(true);
+        String login = txfLoginEmail.getText().trim();
+        String senha = new String(txfLoginSenha.getPassword());
 
-        this.dispose();
+        if (login.isEmpty() || senha.isEmpty()) {
+            mostrarAviso("Campos vazios", "Preencha o login e a senha.");
+            return;
+        }
+
+        if (con_cliente.getConexao() == null) {
+            mostrarAviso("Sem conexão", "Banco de dados não conectado.");
+            return;
+        }
+
+        String sql = "SELECT idFuncionario, Nome, Cargo, nivelPermissao "
+                   + "FROM funcionario WHERE Login = ? AND Senha = ?";
+
+        try (PreparedStatement ps = con_cliente.getConexao().prepareStatement(sql)) {
+            ps.setString(1, login);
+            ps.setString(2, senha); // texto puro, igual ao que a TelaPrincipal grava hoje
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    TelaPrincipal principal = new TelaPrincipal(con_cliente, login);
+                    principal.setLocationRelativeTo(null);
+                    principal.setVisible(true);
+                    this.dispose();
+                } else {
+                    mostrarAviso("Falha no login", "Login ou senha incorretos.");
+                    txfLoginSenha.setText("");
+                }
+            }
+        } catch (SQLException ex) {
+            logger.log(java.util.logging.Level.SEVERE, "Erro ao consultar funcionário", ex);
+            mostrarAviso("Erro no banco", "Não foi possível realizar o login.");
+        }
     }//GEN-LAST:event_btnLoginEntrarActionPerformed
+
+    private void mostrarAviso(String titulo, String mensagem) {
+        TelaAviso aviso = new TelaAviso("erro", titulo, mensagem);
+        aviso.setLocationRelativeTo(null);
+        aviso.setVisible(true);
+    }
 
     private void btnLoginEsqcActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLoginEsqcActionPerformed
         // TODO add your handling code here:
@@ -209,7 +246,7 @@ public class TelaLogin extends javax.swing.JFrame {
     }//GEN-LAST:event_btnLoginEsqcActionPerformed
 
     private void txfLoginSenhaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txfLoginSenhaActionPerformed
-        // TODO add your handling code here:
+        btnLoginEntrar.doClick();
     }//GEN-LAST:event_txfLoginSenhaActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
